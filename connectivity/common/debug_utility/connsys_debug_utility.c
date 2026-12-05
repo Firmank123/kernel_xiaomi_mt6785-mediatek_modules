@@ -379,11 +379,17 @@ static void connlog_fw_log_parser(int conn_type, const char *buf, ssize_t sz)
 	while (sz > LOG_HEAD_LENG) {
 		if (*buf == log_head[0]) {
 			if (!memcmp(buf, log_head, sizeof(log_head))) {
+				ssize_t avail = sz - LOG_HEAD_LENG;
+
 				buf_len = buf[14] + (buf[15] << 8);
 				print_len = buf_len >= LOG_MAX_LEN ? LOG_MAX_LEN - 1 : buf_len;
+				if (print_len > avail)
+					print_len = avail;
 				memcpy(log_line, buf + LOG_HEAD_LENG, print_len);
 				log_line[print_len] = 0;
 				pr_info("%s: %s\n", type_to_title[conn_type], log_line);
+				if ((ssize_t)(LOG_HEAD_LENG + buf_len) >= sz)
+					break;
 				sz -= (LOG_HEAD_LENG + buf_len);
 				buf += (LOG_HEAD_LENG + buf_len);
 				continue;
