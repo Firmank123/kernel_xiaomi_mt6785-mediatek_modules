@@ -9687,7 +9687,7 @@ void txPwrCtrlGlobalVariableToList(struct ADAPTER *prAdapter)
 			  "config list, after loadding global variables");
 }
 
-//TN Start modified by dong.zhang  Do not delete when resolving conflicts please
+#if IS_ENABLED(CONFIG_OEM_DEVINFO)
 unsigned int oem_hw_sku(void);
 static int getSku(void) {
 	int value = 0;
@@ -9695,22 +9695,24 @@ static int getSku(void) {
 	DBGLOG(RLM, ERROR, "sku===: %d\n", value);
 	return value;
 }
-//TN End modified by dong.zhang Do not delete when resolving conflicts please
+#endif
 
 void txPwrCtrlCfgFileToList(struct ADAPTER *prAdapter)
 {
 	uint8_t *pucConfigBuf = NULL;
 	uint32_t u4ConfigReadLen = 0;
 
-	//TN Start modified by dong.zhang  Do not delete when resolving conflicts please
-	if(getSku() > 10) {
-		if (kalRequestFirmware("txpowerctrl.cfg", &pucConfigBuf,
+#if IS_ENABLED(CONFIG_OEM_DEVINFO)
+	if (getSku() <= 10) {
+		if (kalRequestFirmware("txpowerctrllite.cfg", &pucConfigBuf,
 			&u4ConfigReadLen, TRUE,
 			kalGetGlueDevHdl(prAdapter->prGlueInfo)) == 0) {
 			/* ToDo:: Nothing */
 		}
-	}else {
-		if (kalRequestFirmware("txpowerctrllite.cfg", &pucConfigBuf,
+	} else
+#endif
+	{
+		if (kalRequestFirmware("txpowerctrl.cfg", &pucConfigBuf,
 			&u4ConfigReadLen, TRUE,
 			kalGetGlueDevHdl(prAdapter->prGlueInfo)) == 0) {
 			/* ToDo:: Nothing */

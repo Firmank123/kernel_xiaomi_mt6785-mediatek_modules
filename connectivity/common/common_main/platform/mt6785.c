@@ -56,9 +56,17 @@
 #endif
 
 #if CONSYS_PMIC_CTRL_ENABLE
+#if !(COMMON_KERNEL_PMIC_SUPPORT)
 #include <mtk_pmic_api_buck.h>
 #include <upmu_common.h>
+#else
+#include <linux/mfd/mt6397/core.h>
+#include <linux/regmap.h>
+#endif
 #include <linux/regulator/consumer.h>
+#endif
+#if (COMMON_KERNEL_CLK_SUPPORT)
+#include <linux/pm_runtime.h>
 #endif
 
 #ifdef CONFIG_MTK_HIBERNATION
@@ -67,7 +75,9 @@
 
 #include <linux/of_reserved_mem.h>
 
+#if !(COMMON_KERNEL_CLK_SUPPORT)
 #include <mtk_clkbuf_ctl.h>
+#endif
 
 /* Direct path */
 #include <mtk_ccci_common.h>
@@ -149,13 +159,21 @@ static INT32 consys_before_chip_reset_dump(VOID);
 
 static INT32 consys_jtag_set_for_mcu(VOID);
 static UINT32 consys_jtag_flag_ctrl(UINT32 enable);
+#if (COMMON_KERNEL_CLK_SUPPORT)
+static MTK_WCN_BOOL consys_need_store_pdev(VOID);
+static UINT32 consys_store_pdev(struct platform_device *pdev);
+#endif
 
 /*******************************************************************************
 *                            P U B L I C   D A T A
 ********************************************************************************
 */
 /* CCF part */
+#if !(COMMON_KERNEL_CLK_SUPPORT)
 static struct clk *clk_scp_conn_main;	/*ctrl conn_power_on/off */
+#else
+static struct platform_device *connsys_pdev_mt6785;
+#endif
 struct clk *clk_infracfg_ao_ccif4_ap_cg;       /* For direct path */
 
 /* PMIC part */
@@ -257,6 +275,10 @@ WMT_CONSYS_IC_OPS consys_ic_ops_mt6785 = {
 
 	.consys_ic_get_debug_reg_ary_size = &g_mapped_reg_table_sz_mt6785,
 	.consys_ic_get_debug_reg_ary = g_mapped_reg_table_mt6785,
+#if (COMMON_KERNEL_CLK_SUPPORT)
+	.consys_ic_need_store_pdev = consys_need_store_pdev,
+	.consys_ic_store_pdev = consys_store_pdev,
+#endif
 };
 
 static const struct connlog_emi_config connsys_fw_log_parameter = {
@@ -441,12 +463,14 @@ static UINT32 consys_jtag_flag_ctrl(UINT32 enable)
 
 static INT32 consys_clk_get_from_dts(struct platform_device *pdev)
 {
+#if !(COMMON_KERNEL_CLK_SUPPORT)
 	clk_scp_conn_main = devm_clk_get(&pdev->dev, "conn");
 	if (IS_ERR(clk_scp_conn_main)) {
 		WMT_PLAT_PR_ERR("[CCF]cannot get clk_scp_conn_main clock.\n");
 		return PTR_ERR(clk_scp_conn_main);
 	}
 	WMT_PLAT_PR_DBG("[CCF]clk_scp_conn_main=%p\n", clk_scp_conn_main);
+#endif
 
 	clk_infracfg_ao_ccif4_ap_cg = devm_clk_get(&pdev->dev, "ccif");
 	if (IS_ERR(clk_infracfg_ao_ccif4_ap_cg)) {
@@ -462,14 +486,20 @@ static INT32 consys_pmic_get_from_dts(struct platform_device *pdev)
 {
 #if CONSYS_PMIC_CTRL_ENABLE
 	reg_VCN18 = regulator_get(&pdev->dev, "vcn18");
-	if (!reg_VCN18)
+	if (IS_ERR(reg_VCN18)) {
 		WMT_PLAT_PR_ERR("Regulator_get VCN_1V8 fail\n");
+		reg_VCN18 = NULL;
+	}
 	reg_VCN33_1 = regulator_get(&pdev->dev, "vcn33_1_wifi");
-	if (!reg_VCN33_1)
+	if (IS_ERR(reg_VCN33_1)) {
 		WMT_PLAT_PR_ERR("Regulator_get VCN33_1 fail\n");
+		reg_VCN33_1 = NULL;
+	}
 	reg_VCN33_2 = regulator_get(&pdev->dev, "vcn33_2_wifi");
-	if (!reg_VCN33_2)
+	if (IS_ERR(reg_VCN33_2)) {
 		WMT_PLAT_PR_ERR("Regulator_get VCN33_2 fail\n");
+		reg_VCN33_2 = NULL;
+	}
 #endif
 	return 0;
 }
@@ -481,10 +511,12 @@ static INT32 consys_co_clock_type(VOID)
 
 static INT32 consys_clock_buffer_ctrl(MTK_WCN_BOOL enable)
 {
+#if !(COMMON_KERNEL_CLK_SUPPORT)
 	if (enable)
 		KERNEL_clk_buf_ctrl(CLK_BUF_CONN, true);	/*open XO_WCN*/
 	else
 		KERNEL_clk_buf_ctrl(CLK_BUF_CONN, false);	/*close XO_WCN*/
+#endif
 
 	return 0;
 }
@@ -495,14 +527,14 @@ static VOID consys_set_if_pinmux(MTK_WCN_BOOL enable)
 	UINT8 *consys_if_pinmux_driving_base = NULL;
 
 	/* Switch D die pinmux for connecting A die */
-	consys_if_pinmux_reg_base = ioremap_nocache(CONSYS_IF_PINMUX_REG_BASE, 0x1000);
+	consys_if_pinmux_reg_base = ioremap(CONSYS_IF_PINMUX_REG_BASE, 0x1000);
 	if (!consys_if_pinmux_reg_base) {
 		WMT_PLAT_PR_ERR("consys_if_pinmux_reg_base(%x) ioremap fail\n",
 				CONSYS_IF_PINMUX_REG_BASE);
 		return;
 	}
 
-	consys_if_pinmux_driving_base = ioremap_nocache(CONSYS_IF_PINMUX_DRIVING_BASE, 0x100);
+	consys_if_pinmux_driving_base = ioremap(CONSYS_IF_PINMUX_DRIVING_BASE, 0x100);
 	if (!consys_if_pinmux_driving_base) {
 		WMT_PLAT_PR_ERR("consys_if_pinmux_driving_base(%x) ioremap fail\n",
 				CONSYS_IF_PINMUX_DRIVING_BASE);
@@ -599,12 +631,26 @@ static INT32 consys_hw_power_ctrl(MTK_WCN_BOOL enable)
 		}
 		WMT_PLAT_PR_DBG("clk_prepare_enable(clk_infracfg_ao_ccif4_ap_cg) ok\n");
 
+#if (COMMON_KERNEL_CLK_SUPPORT)
+		if (!connsys_pdev_mt6785) {
+			WMT_PLAT_PR_ERR("connsys_pdev_mt6785 is NULL\n");
+			return -1;
+		}
+		iRet = pm_runtime_get_sync(&connsys_pdev_mt6785->dev);
+		if (iRet < 0) {
+			WMT_PLAT_PR_ERR("pm_runtime_get_sync() fail(%d)\n", iRet);
+			return iRet;
+		}
+		device_init_wakeup(&connsys_pdev_mt6785->dev, true);
+		WMT_PLAT_PR_DBG("pm_runtime_get_sync() CONSYS ok\n");
+#else
 		iRet = clk_prepare_enable(clk_scp_conn_main);
 		if (iRet) {
 			WMT_PLAT_PR_ERR("clk_prepare_enable(clk_scp_conn_main) fail(%d)\n", iRet);
 			return iRet;
 		}
 		WMT_PLAT_PR_DBG("clk_prepare_enable(clk_scp_conn_main) ok\n");
+#endif
 
 		if (conn_reg.infra_ao_pericfg_base != 0) {
 			WMT_PLAT_PR_DBG("CON_STA_REG = %x\n",
@@ -768,8 +814,19 @@ static INT32 consys_hw_power_ctrl(MTK_WCN_BOOL enable)
 					INFRASYS_COMMON_AP2MD_PCCIF4_AP_PERI_AP_CCU_CONFIG));
 		}
 
+#if (COMMON_KERNEL_CLK_SUPPORT)
+		if (connsys_pdev_mt6785) {
+			device_init_wakeup(&connsys_pdev_mt6785->dev, false);
+			iRet = pm_runtime_put_sync(&connsys_pdev_mt6785->dev);
+			if (iRet < 0)
+				WMT_PLAT_PR_ERR("pm_runtime_put_sync() fail(%d)\n", iRet);
+			else
+				WMT_PLAT_PR_DBG("pm_runtime_put_sync() CONSYS ok\n");
+		}
+#else
 		clk_disable_unprepare(clk_scp_conn_main);
 		WMT_PLAT_PR_DBG("clk_disable_unprepare(clk_scp_conn_main) calling\n");
+#endif
 
 		/* Clean CCIF4 ACK status */
 		/* Wait 100us to make sure all ongoing tx interrupt could be
@@ -923,7 +980,7 @@ static INT32 polling_consys_chipid(VOID)
 	WMT_PLAT_PR_INFO("consys FW version id(0x%x)\n", consys_ver_id & 0xFFFF);
 
 	if (wmt_plat_soc_co_clock_flag_get()) {
-		consys_reg_base = ioremap_nocache(CONSYS_COCLOCK_STABLE_TIME_BASE, 0x100);
+		consys_reg_base = ioremap(CONSYS_COCLOCK_STABLE_TIME_BASE, 0x100);
 		if (consys_reg_base) {
 			/**
 			 * 1. set CR "vcore ready stable time" "XO initial stable time" and
@@ -950,7 +1007,7 @@ static INT32 polling_consys_chipid(VOID)
 			CONSYS_SLPPROT_CONTROL_MASK) | CONSYS_SLPPROT_CONTROL_VALUE);
 
 	/* toppose_restore_done rollback */
-	consys_reg_base = ioremap_nocache(CONSYS_TOPPOSE_RESTORE_ADDRESS, 0x100);
+	consys_reg_base = ioremap(CONSYS_TOPPOSE_RESTORE_ADDRESS, 0x100);
 	if (consys_reg_base) {
 		CONSYS_REG_WRITE(consys_reg_base,
 				(CONSYS_REG_READ(consys_reg_base) &
@@ -959,7 +1016,7 @@ static INT32 polling_consys_chipid(VOID)
 	}
 
 	/* update WPLL setting for WPLL issue@LT */
-	consys_reg_base = ioremap_nocache(CONSYS_WPLL_SETTING_ADDRESS, 0x100);
+	consys_reg_base = ioremap(CONSYS_WPLL_SETTING_ADDRESS, 0x100);
 	if (consys_reg_base) {
 		CONSYS_REG_WRITE(consys_reg_base,
 				(CONSYS_REG_READ(consys_reg_base) &
@@ -984,8 +1041,19 @@ static INT32 consys_hw_vcn18_ctrl(MTK_WCN_BOOL enable)
 {
 #if CONSYS_PMIC_CTRL_ENABLE
 	if (enable) {
+#if (COMMON_KERNEL_PMIC_SUPPORT)
+		if (g_regmap) {
+			regmap_write(g_regmap, MT6359P_LDO_VCN18_OP_EN_SET, 1 << 0);
+			regmap_write(g_regmap, MT6359P_LDO_VCN18_OP_CFG_SET, 1 << 0);
+			regmap_update_bits(g_regmap,
+				MT6359P_LDO_VCN18_CON0,
+				PMIC_RG_LDO_VCN18_LP_MASK << PMIC_RG_LDO_VCN18_LP_SHIFT,
+				0 << PMIC_RG_LDO_VCN18_LP_SHIFT);
+		}
+#else
 		/*Set VCN18_SW_OP_EN as 1*/
 		KERNEL_pmic_ldo_vcn18_lp(SW, 1, 1, SW_OFF);
+#endif
 		/*Set VCN18_SW_EN as 1 and set votage as 1V8*/
 		if (reg_VCN18) {
 			regulator_set_voltage(reg_VCN18, 1800000, 1800000);
@@ -994,10 +1062,12 @@ static INT32 consys_hw_vcn18_ctrl(MTK_WCN_BOOL enable)
 			else
 				WMT_PLAT_PR_DBG("enable VCN18 ok\n");
 		}
+#if !(COMMON_KERNEL_PMIC_SUPPORT)
 		/*Set VCN18 SW_LP as 0*/
 		KERNEL_pmic_set_register_value(PMIC_RG_LDO_VCN18_LP, 0);
 		/*Set VCN18 as low-power mode(1), HW0_OP_EN as 1, HW0_OP_CFG as HW_LP(1)*/
 		KERNEL_pmic_ldo_vcn18_lp(SRCLKEN0, 1, 1, HW_LP);
+#endif
 
 		/*1.AP power on VCN_3V3 LDO (with PMIC_WRAP API) VCN_3V3  */
 		/*default vcn33_1 SW mode*/
@@ -1027,6 +1097,17 @@ static INT32 consys_hw_vcn18_ctrl(MTK_WCN_BOOL enable)
 static VOID consys_vcn28_hw_mode_ctrl(UINT32 enable)
 {
 #if CONSYS_PMIC_CTRL_ENABLE
+#if (COMMON_KERNEL_PMIC_SUPPORT)
+	if (g_regmap) {
+		if (enable) {
+			regmap_write(g_regmap, MT6359P_LDO_VCN33_2_OP_EN_SET, 1 << 0);
+			regmap_write(g_regmap, MT6359P_LDO_VCN33_2_OP_CFG_CLR, 1 << 0);
+		} else {
+			regmap_write(g_regmap, MT6359P_LDO_VCN33_2_OP_EN_CLR, 1 << 0);
+			regmap_write(g_regmap, MT6359P_LDO_VCN33_2_OP_CFG_CLR, 1 << 0);
+		}
+	}
+#else
 	if (enable)
 		/*Set VCN33_2_SW_OP_EN as 1*/
 		KERNEL_pmic_ldo_vcn33_2_lp(SW, 1, 1, SW_OFF);
@@ -1034,31 +1115,52 @@ static VOID consys_vcn28_hw_mode_ctrl(UINT32 enable)
 		/*Set VCN33_2 as low-power mode(1), HW0_OP_EN as 0, HW0_OP_CFG as HW_OFF(0)*/
 		KERNEL_pmic_ldo_vcn33_2_lp(SRCLKEN0, 1, 0, HW_OFF);
 #endif
+#endif
 }
 
 static INT32 consys_hw_vcn28_ctrl(UINT32 enable)
 {
 #if CONSYS_PMIC_CTRL_ENABLE
-	INT32 result;
+	INT32 result = 0;
 
 	if (enable) {
 		/*in co-clock mode,need to turn on vcn33_2 when fm on */
+#if !(COMMON_KERNEL_PMIC_SUPPORT)
 		/*Set VCN33_2_SW_OP_EN as 1*/
 		KERNEL_pmic_ldo_vcn33_2_lp(SW, 1, 1, SW_OFF);
+#endif
 		/*Set VCN33_2_SW_EN as 1 and set votage as 2V8*/
 		if (reg_VCN33_2) {
 			regulator_set_voltage(reg_VCN33_2, 2800000, 2800000);
 			result = regulator_enable(reg_VCN33_2);
 		}
+#if (COMMON_KERNEL_PMIC_SUPPORT)
+		if (g_regmap) {
+			regmap_update_bits(g_regmap,
+				MT6359P_LDO_VCN33_2_CON0,
+				PMIC_RG_LDO_VCN33_2_LP_MASK << PMIC_RG_LDO_VCN33_2_LP_SHIFT,
+				0 << PMIC_RG_LDO_VCN33_2_LP_SHIFT);
+			regmap_write(g_regmap, MT6359P_LDO_VCN33_2_OP_EN_SET, 1 << 0);
+			regmap_write(g_regmap, MT6359P_LDO_VCN33_2_OP_CFG_CLR, 1 << 0);
+		}
+#else
 		/*Set VCN33_2 SW_LP as 0*/
 		KERNEL_pmic_set_register_value(PMIC_RG_LDO_VCN33_2_LP, 0);
 		/*Set VCN33_2 as low-power mode(1), HW0_OP_EN as 1, HW0_OP_CFG as HW_OFF(0)*/
 		KERNEL_pmic_ldo_vcn33_2_lp(SRCLKEN0, 1, 1, HW_OFF);
-		WMT_PLAT_PR_INFO("turn on vcn33_2 for fm/gps usage in co-clock mode\n");
+#endif
+		WMT_PLAT_PR_INFO("turn on vcn33_2 for fm/gps usage in co-clock mode (%d)\n", result);
 	} else {
 		/*in co-clock mode,need to turn off vcn33_2 when fm off */
+#if (COMMON_KERNEL_PMIC_SUPPORT)
+		if (g_regmap) {
+			regmap_write(g_regmap, MT6359P_LDO_VCN33_2_OP_EN_CLR, 1 << 0);
+			regmap_write(g_regmap, MT6359P_LDO_VCN33_2_OP_CFG_CLR, 1 << 0);
+		}
+#else
 		/*Set VCN33_2 as low-power mode(1), HW0_OP_EN as 0, HW0_OP_CFG as HW_OFF(0)*/
 		KERNEL_pmic_ldo_vcn33_2_lp(SRCLKEN0, 1, 0, HW_OFF);
+#endif
 		if (reg_VCN33_2)
 			regulator_disable(reg_VCN33_2);
 		WMT_PLAT_PR_INFO("turn off vcn33_2 for fm/gps usage in co-clock mode\n");
@@ -1385,7 +1487,7 @@ static INT32 consys_check_reg_readable(VOID)
 static INT32 consys_emi_coredump_remapping(UINT8 __iomem **addr, UINT32 enable)
 {
 	if (enable) {
-		*addr = ioremap_nocache(gConEmiPhyBase + CONSYS_EMI_COREDUMP_OFFSET,
+		*addr = ioremap(gConEmiPhyBase + CONSYS_EMI_COREDUMP_OFFSET,
 				CONSYS_EMI_MEM_SIZE);
 		if (*addr) {
 			WMT_PLAT_PR_INFO("COREDUMP EMI mapping OK virtual(0x%p) physical(0x%x)\n",
@@ -1528,7 +1630,7 @@ static VOID consys_ic_clock_fail_dump(VOID)
 	WMT_PLAT_PR_ERR("%s length = %d", buffer, osal_strlen(buffer));
 
 	temp = buffer;
-	addr = ioremap_nocache(0x180bc000, 0x100);
+	addr = ioremap(0x180bc000, 0x100);
 	/* conn2ap axi master sleep prot info */
 	temp += sprintf(temp, "0x180bc010=0x%08x\n", CONSYS_REG_READ(addr + 0x10));
 	/* conn_mcu2ap axi master sleep prot info */
@@ -1541,21 +1643,21 @@ static VOID consys_ic_clock_fail_dump(VOID)
 	temp += sprintf(temp, "0x180bc020=0x%08x\n", CONSYS_REG_READ(addr + 0x20));
 	iounmap(addr);
 
-	addr = ioremap_nocache(0x10001B20, 0x100);
+	addr = ioremap(0x10001B20, 0x100);
 	/* 0x1020E804 */
 	temp += sprintf(temp, "0x10001B20=0x%08x\n", CONSYS_REG_READ(addr));
 
-	addr = ioremap_nocache(0x1800713c, 0x100);
+	addr = ioremap(0x1800713c, 0x100);
 	/* conn_hif_on misc info */
 	temp += sprintf(temp, "0x1800713c=0x%08x\n", CONSYS_REG_READ(addr));
 	iounmap(addr);
 
-	addr = ioremap_nocache(0x180c1144, 0x100);
+	addr = ioremap(0x180c1144, 0x100);
 	/* conn_on_host debug flag */
 	temp += sprintf(temp, "0x180c1144=0x%08x\n", CONSYS_REG_READ(addr));
 	iounmap(addr);
 
-	addr = ioremap_nocache(0x1020E804, 0x100);
+	addr = ioremap(0x1020E804, 0x100);
 	/* 0x1020E804 */
 	temp += sprintf(temp, "0x1020E804=0x%08x\n", CONSYS_REG_READ(addr));
 	iounmap(addr);
@@ -1685,3 +1787,16 @@ INT32 consys_before_chip_reset_dump(VOID)
 {
 	return consys_common_dump("before_chip_reset");
 }
+
+#if (COMMON_KERNEL_CLK_SUPPORT)
+static MTK_WCN_BOOL consys_need_store_pdev(VOID)
+{
+	return MTK_WCN_BOOL_TRUE;
+}
+
+static UINT32 consys_store_pdev(struct platform_device *pdev)
+{
+	connsys_pdev_mt6785 = pdev;
+	return 0;
+}
+#endif

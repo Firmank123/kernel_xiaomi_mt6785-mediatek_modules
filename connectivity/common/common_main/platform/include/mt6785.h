@@ -25,12 +25,38 @@
 ********************************************************************************
 */
 
+#include <linux/version.h>
+
+#if (LINUX_VERSION_CODE >= KERNEL_VERSION(5, 10, 0))
+#define COMMON_KERNEL_CLK_SUPPORT	1
+#define COMMON_KERNEL_PMIC_SUPPORT	1
+#else
+#define COMMON_KERNEL_CLK_SUPPORT	0
+#define COMMON_KERNEL_PMIC_SUPPORT	0
+#endif
+
 #define CONSYS_BT_WIFI_SHARE_V33	0
 #define CONSYS_PMIC_CTRL_ENABLE		1
 #define CONSYS_AHB_CLK_MAGEMENT		1
 #define CONSYS_USE_PLATFORM_WRITE	1
 #define CONSYS_PWR_ON_OFF_API_AVAILABLE	1
 #define CONSYS_AFE_REG_SETTING		1
+
+#if COMMON_KERNEL_PMIC_SUPPORT
+#define MT6359P_PMIC_REG_BASE			((unsigned int)(0x0))
+#define MT6359P_LDO_VCN33_2_CON0		(MT6359P_PMIC_REG_BASE + 0x1c08)
+#define MT6359P_LDO_VCN33_2_OP_EN_SET		(MT6359P_PMIC_REG_BASE + 0x1c10)
+#define MT6359P_LDO_VCN33_2_OP_EN_CLR		(MT6359P_PMIC_REG_BASE + 0x1c12)
+#define MT6359P_LDO_VCN33_2_OP_CFG_SET		(MT6359P_PMIC_REG_BASE + 0x1c16)
+#define MT6359P_LDO_VCN33_2_OP_CFG_CLR		(MT6359P_PMIC_REG_BASE + 0x1c18)
+#define MT6359P_LDO_VCN18_CON0			(MT6359P_PMIC_REG_BASE + 0x1c2e)
+#define MT6359P_LDO_VCN18_OP_EN_SET		(MT6359P_PMIC_REG_BASE + 0x1c36)
+#define MT6359P_LDO_VCN18_OP_CFG_SET		(MT6359P_PMIC_REG_BASE + 0x1c3c)
+#define PMIC_RG_LDO_VCN18_LP_MASK		0x1
+#define PMIC_RG_LDO_VCN18_LP_SHIFT		1
+#define PMIC_RG_LDO_VCN33_2_LP_MASK		0x1
+#define PMIC_RG_LDO_VCN33_2_LP_SHIFT		1
+#endif
 
 /*******************************************************************************
 *                                 M A C R O S
