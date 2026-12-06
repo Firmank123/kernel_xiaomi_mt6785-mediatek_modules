@@ -11189,7 +11189,7 @@ static uint32_t wlanWaitInitEvt(struct ADAPTER *prAdapter,
 		}
 
 		prInitEvtHeader = (struct INIT_WIFI_EVENT *)
-			(pucBuf + prChipInfo->rxd_size);
+			(pucBuf + prChipInfo->init_evt_rxd_size);
 		u4PktLen = prInitEvtHeader->u2RxByteCount - offsetof(
 			struct INIT_WIFI_EVENT, aucBuffer);
 
@@ -11216,7 +11216,7 @@ static uint32_t wlanWaitInitEvt(struct ADAPTER *prAdapter,
 
 		if (u4Status != WLAN_STATUS_SUCCESS) {
 			DBGLOG_MEM8(INIT, ERROR, pucBuf,
-				prChipInfo->rxd_size +
+				prChipInfo->init_evt_rxd_size +
 				prInitEvtHeader->u2RxByteCount);
 			break;
 		}
