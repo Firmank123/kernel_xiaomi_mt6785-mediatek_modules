@@ -6,7 +6,11 @@
 ifeq ($(DEVICE_MODULES_PATH),)
 DEVICE_MODULES_PATH = $(srctree)
 else
+ifeq ($(CONFIG_WLAN_DRV_BUILD_IN),y)
+LINUXINCLUDE := -I$(DEVICE_MODULES_PATH)/include -I$(DEVICE_MODULES_PATH)/include/uapi $(LINUXINCLUDE)
+else
 LINUXINCLUDE := $(DEVCIE_MODULES_INCLUDE) $(LINUXINCLUDE)
+endif
 #TOP := $(srctree)/..
 endif
 
@@ -37,6 +41,8 @@ else
     ccflags-y += -D WMT_IDC_SUPPORT=0
 endif
 ccflags-y += -D MTK_WCN_WMT_STP_EXP_SYMBOL_ABSTRACT
+ccflags-y += -I$(DEVICE_MODULES_PATH)/include
+ccflags-y += -I$(DEVICE_MODULES_PATH)/include/uapi
 
 ccflags-y += -I$(DEVICE_MODULES_PATH)/drivers/misc/mediatek/include
 ccflags-y += -I$(DEVICE_MODULES_PATH)/drivers/misc/mediatek/include/mt-plat
@@ -59,6 +65,8 @@ $(info [fm_drv:Kbuild] CFG_FM_CHIP = $(CFG_FM_CHIP))
 MODULE_NAME := fmradio_drv_$(CFG_FM_PLAT)
 ifeq ($(CONFIG_WLAN_DRV_BUILD_IN),y)
 $(info [fm_drv:Kbuild] $(MODULE_NAME) build-in boot.img)
+ccflags-y += -D MTK_WCN_REMOVE_KERNEL_MODULE
+ccflags-y += -D MTK_WCN_BUILT_IN_DRIVER
 obj-y += $(MODULE_NAME).o
 else
 $(info [fm_drv:Kbuild] $(MODULE_NAME) is kernel module)
@@ -126,6 +134,9 @@ else
         ccflags-y += -DMT6632_FM
     endif
 
+    FM_CHIP_PATH := $(FM_CHIP)/pub/$(FM_CHIP)
+    ccflags-y += -I$(KO_CODE_PATH)/chips/$(FM_CHIP)/inc
+
     ifeq ($(FM_CHIP), mt6631)
         ccflags-y += -DMT6631_FM
         $(FM_CHIP)-objs += chips/$(FM_CHIP_PATH)_op_fm_lib.o
@@ -134,9 +145,6 @@ else
     ifeq ($(FM_CHIP), mt6635)
         ccflags-y += -DMT6635_FM
     endif
-
-    FM_CHIP_PATH := $(FM_CHIP)/pub/$(FM_CHIP)
-    ccflags-y += -I$(KO_CODE_PATH)/chips/$(FM_CHIP)/inc
 
     ifneq ($(CFG_BUILD_CONNAC2), true)
         $(FM_CHIP)-objs += chips/$(FM_CHIP_PATH)_fm_rds.o
