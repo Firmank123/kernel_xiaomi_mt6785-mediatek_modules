@@ -559,8 +559,12 @@ int halAllocHifMem(struct platform_device *pdev,
 		if (!halAllocRsvMem(HAL_TX_MAX_SIZE_PER_FRAME +
 				prChipInfo->txd_append_size,
 				&grMem.rMsduBuf[u4Idx],
-				WIFI_RSV_MEM_WFDMA))
-			DBGLOG(INIT, ERROR, "MsduBuf[%u] alloc fail\n", u4Idx);
+				WIFI_RSV_MEM_WFDMA)) {
+			DBGLOG(INIT, WARN,
+			       "MsduBuf prealloc stopped at %u/%u (rsv mem full)\n",
+			       u4Idx, u4AllocTokNum);
+			break;
+		}
 	}
 #endif /* HIF_TX_PREALLOC_DATA_BUFFER */
 
@@ -1310,8 +1314,12 @@ int halAllocHifMemForTxCmaNonCache(
 		if (!halAllocRsvMem(HAL_TX_MAX_SIZE_PER_FRAME +
 				prChipInfo->txd_append_size,
 				&grMem.rMsduBuf[u4Idx],
-				WIFI_RSV_MEM_WIFI_CMA_NON_CACHE))
-			DBGLOG(INIT, ERROR, "MsduBuf[%u] alloc fail\n", u4Idx);
+				WIFI_RSV_MEM_WIFI_CMA_NON_CACHE)) {
+			DBGLOG(INIT, WARN,
+			       "MsduBuf prealloc stopped at %u/%u (cma rsv mem full)\n",
+			       u4Idx, HIF_TX_MSDU_TOKEN_NUM);
+			break;
+		}
 	}
 
 	DBGLOG(INIT, INFO,
