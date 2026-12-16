@@ -1250,7 +1250,7 @@ void scnEventScanDone(struct ADAPTER *prAdapter,
 	prScanParam = &prScanInfo->rScanParam;
 
 	if (fgIsNewVersion) {
-		scanlog_dbg(LOG_SCAN_DONE_F2D, INFO, "scnEventScanDone Version%u!size of ScanDone%zu,ucCompleteChanCount[%u],ucCurrentState%u, u4ScanDurBcnCnt[%u],Seq[%u]\n",
+		scanlog_dbg(LOG_SCAN_DONE_F2D, TRACE, "scnEventScanDone Version%u!size of ScanDone%zu,ucCompleteChanCount[%u],ucCurrentState%u, u4ScanDurBcnCnt[%u],Seq[%u]\n",
 			prScanDone->ucScanDoneVersion,
 			sizeof(struct EVENT_SCAN_DONE),
 			prScanDone->ucCompleteChanCount,
@@ -1273,7 +1273,7 @@ void scnEventScanDone(struct ADAPTER *prAdapter,
 			log_dbg(SCN, TRACE, " scnEventScanDone at FW_SCAN_STATE_SCAN_DONE state\n");
 		}
 	} else {
-		scanlog_dbg(LOG_SCAN_DONE_F2D, INFO, "Old scnEventScanDone Version\n");
+		scanlog_dbg(LOG_SCAN_DONE_F2D, TRACE, "Old scnEventScanDone Version\n");
 	}
 
 	/* buffer empty channel information */
