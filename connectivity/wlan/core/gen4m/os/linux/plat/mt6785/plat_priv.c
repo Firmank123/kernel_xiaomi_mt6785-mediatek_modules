@@ -14,6 +14,7 @@
 #define DOMAIN_CONN	2
 #endif
 
+#if CFG_SUPPORT_CPU_BOOST
 #define DEFAULT_CPU_FREQ (0)
 #define CPU_ALL_CORE (0xff)
 #define MAX_CPU_FREQ (3 * 1024 * 1024) /* in kHZ */
@@ -24,6 +25,7 @@ struct wlan_policy {
 	struct list_head	list;
 	int cpu;
 };
+#endif /* CFG_SUPPORT_CPU_BOOST */
 
 uint32_t kalGetCpuBoostThreshold(void)
 {
@@ -32,6 +34,7 @@ uint32_t kalGetCpuBoostThreshold(void)
 	return 3;
 }
 
+#if CFG_SUPPORT_CPU_BOOST
 static void kalSetCpuFreq(int32_t freq, uint32_t set_mask)
 {
 	int cpu, ret;
@@ -79,15 +82,20 @@ static void kalSetCpuFreq(int32_t freq, uint32_t set_mask)
 		}
 	}
 }
+#endif /* CFG_SUPPORT_CPU_BOOST */
 
 int32_t kalBoostCpu(struct ADAPTER *prAdapter,
 		    uint32_t u4TarPerfLevel,
 		    uint32_t u4BoostCpuTh)
 {
+#if CFG_SUPPORT_CPU_BOOST
 	int32_t i4Freq = (u4TarPerfLevel >= u4BoostCpuTh) ? MAX_CPU_FREQ : -1;
 
 	kalSetCpuFreq(i4Freq, CPU_ALL_CORE);
 	return 0;
+#else
+	return -1;
+#endif /* CFG_SUPPORT_CPU_BOOST */
 }
 
 #ifdef CONFIG_WLAN_MTK_EMI
