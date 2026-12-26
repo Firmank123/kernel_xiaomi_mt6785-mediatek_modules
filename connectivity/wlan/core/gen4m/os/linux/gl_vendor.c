@@ -4670,9 +4670,9 @@ int mtk_cfg80211_vendor_set_packet_filter(struct wiphy *wiphy,
 	}
 
 	u4ProgLen = nla_len(attr);
-	ucFragNum = u4ProgLen / PKT_OFLD_BUF_SIZE;
-	if (u4ProgLen > PKT_OFLD_BUF_SIZE && u4ProgLen % PKT_OFLD_BUF_SIZE > 0)
-		ucFragNum++;
+	if (u4ProgLen == 0)
+		return -EINVAL;
+	ucFragNum = (u4ProgLen + PKT_OFLD_BUF_SIZE - 1) / PKT_OFLD_BUF_SIZE;
 
 	prProg = (uint8_t *) nla_data(attr);
 	prInfo = kalMemZAlloc(sizeof(struct PARAM_OFLD_INFO), VIR_MEM_TYPE);
@@ -4715,7 +4715,7 @@ int mtk_cfg80211_vendor_set_packet_filter(struct wiphy *wiphy,
 			goto exit;
 		}
 		ucFragSeq++;
-		u4RemainLen -= u4SentLen;
+		u4RemainLen -= prInfo->u4BufLen;
 	} while (ucFragSeq < ucFragNum);
 exit:
 	if (prInfo)

@@ -12902,6 +12902,7 @@ static int wlan_fb_notifier_callback(struct notifier_block
 	if (!wlanIsDriverReady(prGlueInfo, WLAN_DRV_READY_CHECK_WLAN_ON |
 			WLAN_DRV_READY_CHECK_RESET)) {
 		DBGLOG(REQ, WARN, "driver is not ready\n");
+		kalHaltUnlock();
 		return 0;
 	}
 
@@ -12909,11 +12910,21 @@ static int wlan_fb_notifier_callback(struct notifier_block
 	case WLAN_FB_EVENT_UNBLANK:
 		kalSetPerMonEnable(prGlueInfo);
 		wlan_fb_power_down = FALSE;
+		if (prGlueInfo->fgIsInSuspendMode) {
+			prGlueInfo->fgIsInSuspendMode = FALSE;
+			wlanSetSuspendMode(prGlueInfo, FALSE);
+			p2pSetSuspendMode(prGlueInfo, FALSE);
+		}
 		break;
 	case WLAN_FB_EVENT_POWERDOWN:
 		wlan_fb_power_down = TRUE;
 		if (!wlan_perf_monitor_force_enable)
 			kalSetPerMonDisable(prGlueInfo);
+		if (!prGlueInfo->fgIsInSuspendMode) {
+			prGlueInfo->fgIsInSuspendMode = TRUE;
+			wlanSetSuspendMode(prGlueInfo, TRUE);
+			p2pSetSuspendMode(prGlueInfo, TRUE);
+		}
 		break;
 	default:
 		break;
@@ -12960,7 +12971,7 @@ static int wlan_pm_notifier_callback(struct notifier_block
 		break;
 	case PM_POST_SUSPEND:
 	case PM_POST_HIBERNATION:
-		if (!prGlueInfo->fgIsInSuspendMode)
+		if (!prGlueInfo->fgIsInSuspendMode || wlan_fb_power_down)
 			goto out;
 		prGlueInfo->fgIsInSuspendMode = FALSE;
 		wlanSetSuspendMode(prGlueInfo, FALSE);

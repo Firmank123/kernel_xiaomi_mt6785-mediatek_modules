@@ -5767,8 +5767,10 @@ void wlanSetSuspendMode(struct GLUE_INFO *prGlueInfo,
 			&u4SetInfoLen) != WLAN_STATUS_SUCCESS)
 			DBGLOG(INIT, ERROR, "set packet filter failed.\n");
 
-#if (!CFG_SUPPORT_DROP_ALL_MC_PACKET && \
-	(!CFG_WOW_SUPPORT || CFG_SUPPORT_MDNS_WHITELIST == 1))
+#if (!CFG_SUPPORT_DROP_ALL_MC_PACKET)
+		if (!CFG_WOW_SUPPORT ||
+		    !IS_FEATURE_ENABLED(prGlueInfo->prAdapter->rWifiVar.ucWow) ||
+		    CFG_SUPPORT_MDNS_WHITELIST == 1) {
 		if (fgEnable) {
 			/* Prepare IPv6 RA packet when suspend */
 			struct PARAM_MULTICAST_LIST rMcAddrList;
@@ -5864,6 +5866,7 @@ void wlanSetSuspendMode(struct GLUE_INFO *prGlueInfo,
 						NULL, NULL);
 #endif /* CFG_SUPPORT_IGMP_OFLD */
 
+		}
 		}
 #endif
 
@@ -10026,6 +10029,7 @@ wlanNotifyFwSuspend(struct GLUE_INFO *prGlueInfo,
 		DBGLOG(REQ, WARN, "%s: unexpected prGlueInfo(0x%p)!\n",
 			   __func__, prNetDevPrivate->prGlueInfo);
 
+	kalMemZero(&rSuspendCmd, sizeof(rSuspendCmd));
 	rSuspendCmd.ucBssIndex = prNetDevPrivate->ucBssIdx;
 	rSuspendCmd.ucEnableSuspendMode = fgSuspend;
 
@@ -10047,6 +10051,9 @@ wlanNotifyFwSuspend(struct GLUE_INFO *prGlueInfo,
 				prGlueInfo->prAdapter->rWifiVar.ucWowOffMdtim;
 			rSuspendCmd.ucWowSuspend = TRUE;
 			DBGLOG(REQ, TRACE, "mdtim [2]\n");
+		} else {
+			rSuspendCmd.ucMdtim = 1;
+			rSuspendCmd.ucWowSuspend = FALSE;
 		}
 	} else if (!prGlueInfo->prAdapter->rWifiVar.ucWow) {
 		if (prGlueInfo->prAdapter->rWifiVar.ucAdvPws) {
@@ -10057,6 +10064,10 @@ wlanNotifyFwSuspend(struct GLUE_INFO *prGlueInfo,
 				prGlueInfo->prAdapter->rWifiVar.ucWowOffMdtim;
 			rSuspendCmd.ucWowSuspend = FALSE;
 			DBGLOG(REQ, TRACE, "mdtim [3]\n");
+		} else {
+			rSuspendCmd.ucMdtim = fgSuspend ?
+				prGlueInfo->prAdapter->rWifiVar.ucWowOffMdtim : 1;
+			rSuspendCmd.ucWowSuspend = FALSE;
 		}
 	} else
 #endif
