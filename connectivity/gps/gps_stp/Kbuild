@@ -19,7 +19,7 @@ LINUXINCLUDE := $(DEVCIE_MODULES_INCLUDE) $(LINUXINCLUDE)
 endif
 
 # Necessary Check
-ifeq ($(CONFIG_MTK_GPS_SUPPORT), y)
+ifneq ($(CONFIG_MTK_GPS_SUPPORT),)
 
 #ifeq ($(AUTOCONF_H),)
 #    $(error AUTOCONF_H is not defined)
