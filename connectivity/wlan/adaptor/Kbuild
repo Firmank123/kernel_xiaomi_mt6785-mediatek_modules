@@ -10,7 +10,7 @@ endif
 # Necessary Check
 
 MODULE_NAME ?= wmt_chrdev_wifi
-CONN_ROOT := $(if $(filter /%,$(src)),,$(srctree)/)$(src)/../..
+CONN_ROOT := $(abspath $(dir $(lastword $(MAKEFILE_LIST)))/../..)
 ccflags-y += -I$(DEVICE_MODULES_PATH)/include
 ccflags-y += -I$(DEVICE_MODULES_PATH)/include/uapi
 ifeq ($(CONFIG_WLAN_DRV_BUILD_IN),y)
