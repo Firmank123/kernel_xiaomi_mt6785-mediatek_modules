@@ -1,7 +1,11 @@
+ifneq ($(strip $(CONFIG_MTK_FM_CHIP)),)
+FM_CHIP := $(subst _FM,,$(subst MT,mt,$(subst ",,$(CONFIG_MTK_FM_CHIP))))
 ifeq ($(CONFIG_WLAN_DRV_BUILD_IN),y)
 ifeq ($(CONFIG_MTK_FMRADIO),y)
-FM_CHIP := $(subst _FM,,$(subst MT,mt,$(subst ",,$(CONFIG_MTK_FM_CHIP))))
 obj-y += Build/$(FM_CHIP)/
+endif
+else
+obj-m += Build/$(FM_CHIP)/
 endif
 else
 obj-m += Build/connac2x/
@@ -10,7 +14,6 @@ obj-m += Build/mt6627/
 obj-m += Build/mt6630/
 obj-m += Build/mt6631/
 obj-m += Build/mt6631_6635/
-#obj-m += Build/mt6632/
 obj-m += Build/mt6635/
 obj-m += Build/soc/
 endif
