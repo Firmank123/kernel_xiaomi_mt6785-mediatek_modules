@@ -1037,16 +1037,49 @@ static VOID consys_afe_reg_setting(VOID)
 	WMT_PLAT_PR_INFO("No need to do afe");
 }
 
+#if CONSYS_PMIC_CTRL_ENABLE && COMMON_KERNEL_PMIC_SUPPORT
+static bool consys_is_mt6359p(void)
+{
+	static int cached = -1;
+	unsigned int hw_ver = 0;
+
+	if (cached >= 0)
+		return cached;
+
+	if (!g_regmap)
+		return false;
+
+	if (regmap_read(g_regmap, PMIC_HWCID_ADDR, &hw_ver))
+		return false;
+
+	cached = (hw_ver >= MT6359_CHIP_VER) ? 1 : 0;
+	WMT_PLAT_PR_INFO("PMIC HWCID=0x%x, using %s VCN register map\n",
+			 hw_ver, cached ? "MT6359P" : "MT6359");
+	return cached;
+}
+#endif
+
 static INT32 consys_hw_vcn18_ctrl(MTK_WCN_BOOL enable)
 {
 #if CONSYS_PMIC_CTRL_ENABLE
 	if (enable) {
 #if (COMMON_KERNEL_PMIC_SUPPORT)
 		if (g_regmap) {
-			regmap_write(g_regmap, MT6359P_LDO_VCN18_OP_EN_SET, 1 << 0);
-			regmap_write(g_regmap, MT6359P_LDO_VCN18_OP_CFG_SET, 1 << 0);
+			bool is_p = consys_is_mt6359p();
+			unsigned int op_en_set = is_p ?
+				MT6359P_LDO_VCN18_OP_EN_SET :
+				MT6359_LDO_VCN18_OP_EN_SET;
+			unsigned int op_cfg_set = is_p ?
+				MT6359P_LDO_VCN18_OP_CFG_SET :
+				MT6359_LDO_VCN18_OP_CFG_SET;
+			unsigned int con0 = is_p ?
+				MT6359P_LDO_VCN18_CON0 :
+				MT6359_LDO_VCN18_CON0;
+
+			regmap_write(g_regmap, op_en_set, 1 << 0);
+			regmap_write(g_regmap, op_cfg_set, 1 << 0);
 			regmap_update_bits(g_regmap,
-				MT6359P_LDO_VCN18_CON0,
+				con0,
 				PMIC_RG_LDO_VCN18_LP_MASK << PMIC_RG_LDO_VCN18_LP_SHIFT,
 				0 << PMIC_RG_LDO_VCN18_LP_SHIFT);
 		}
@@ -1099,12 +1132,23 @@ static VOID consys_vcn28_hw_mode_ctrl(UINT32 enable)
 #if CONSYS_PMIC_CTRL_ENABLE
 #if (COMMON_KERNEL_PMIC_SUPPORT)
 	if (g_regmap) {
+		bool is_p = consys_is_mt6359p();
+		unsigned int op_en_set = is_p ?
+			MT6359P_LDO_VCN33_2_OP_EN_SET :
+			MT6359_LDO_VCN33_2_OP_EN_SET;
+		unsigned int op_en_clr = is_p ?
+			MT6359P_LDO_VCN33_2_OP_EN_CLR :
+			MT6359_LDO_VCN33_2_OP_EN_CLR;
+		unsigned int op_cfg_clr = is_p ?
+			MT6359P_LDO_VCN33_2_OP_CFG_CLR :
+			MT6359_LDO_VCN33_2_OP_CFG_CLR;
+
 		if (enable) {
-			regmap_write(g_regmap, MT6359P_LDO_VCN33_2_OP_EN_SET, 1 << 0);
-			regmap_write(g_regmap, MT6359P_LDO_VCN33_2_OP_CFG_CLR, 1 << 0);
+			regmap_write(g_regmap, op_en_set, 1 << 0);
+			regmap_write(g_regmap, op_cfg_clr, 1 << 0);
 		} else {
-			regmap_write(g_regmap, MT6359P_LDO_VCN33_2_OP_EN_CLR, 1 << 0);
-			regmap_write(g_regmap, MT6359P_LDO_VCN33_2_OP_CFG_CLR, 1 << 0);
+			regmap_write(g_regmap, op_en_clr, 1 << 0);
+			regmap_write(g_regmap, op_cfg_clr, 1 << 0);
 		}
 	}
 #else
@@ -1136,12 +1180,23 @@ static INT32 consys_hw_vcn28_ctrl(UINT32 enable)
 		}
 #if (COMMON_KERNEL_PMIC_SUPPORT)
 		if (g_regmap) {
+			bool is_p = consys_is_mt6359p();
+			unsigned int con0 = is_p ?
+				MT6359P_LDO_VCN33_2_CON0 :
+				MT6359_LDO_VCN33_2_CON0;
+			unsigned int op_en_set = is_p ?
+				MT6359P_LDO_VCN33_2_OP_EN_SET :
+				MT6359_LDO_VCN33_2_OP_EN_SET;
+			unsigned int op_cfg_clr = is_p ?
+				MT6359P_LDO_VCN33_2_OP_CFG_CLR :
+				MT6359_LDO_VCN33_2_OP_CFG_CLR;
+
 			regmap_update_bits(g_regmap,
-				MT6359P_LDO_VCN33_2_CON0,
+				con0,
 				PMIC_RG_LDO_VCN33_2_LP_MASK << PMIC_RG_LDO_VCN33_2_LP_SHIFT,
 				0 << PMIC_RG_LDO_VCN33_2_LP_SHIFT);
-			regmap_write(g_regmap, MT6359P_LDO_VCN33_2_OP_EN_SET, 1 << 0);
-			regmap_write(g_regmap, MT6359P_LDO_VCN33_2_OP_CFG_CLR, 1 << 0);
+			regmap_write(g_regmap, op_en_set, 1 << 0);
+			regmap_write(g_regmap, op_cfg_clr, 1 << 0);
 		}
 #else
 		/*Set VCN33_2 SW_LP as 0*/
@@ -1154,8 +1209,16 @@ static INT32 consys_hw_vcn28_ctrl(UINT32 enable)
 		/*in co-clock mode,need to turn off vcn33_2 when fm off */
 #if (COMMON_KERNEL_PMIC_SUPPORT)
 		if (g_regmap) {
-			regmap_write(g_regmap, MT6359P_LDO_VCN33_2_OP_EN_CLR, 1 << 0);
-			regmap_write(g_regmap, MT6359P_LDO_VCN33_2_OP_CFG_CLR, 1 << 0);
+			bool is_p = consys_is_mt6359p();
+			unsigned int op_en_clr = is_p ?
+				MT6359P_LDO_VCN33_2_OP_EN_CLR :
+				MT6359_LDO_VCN33_2_OP_EN_CLR;
+			unsigned int op_cfg_clr = is_p ?
+				MT6359P_LDO_VCN33_2_OP_CFG_CLR :
+				MT6359_LDO_VCN33_2_OP_CFG_CLR;
+
+			regmap_write(g_regmap, op_en_clr, 1 << 0);
+			regmap_write(g_regmap, op_cfg_clr, 1 << 0);
 		}
 #else
 		/*Set VCN33_2 as low-power mode(1), HW0_OP_EN as 0, HW0_OP_CFG as HW_OFF(0)*/
