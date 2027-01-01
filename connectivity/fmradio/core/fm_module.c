@@ -1661,6 +1661,7 @@ static signed int mt_fm_probe(struct platform_device *pdev)
 	return ret;
 }
 
+#if LINUX_VERSION_CODE < KERNEL_VERSION(7, 3, 0)
 static signed int mt_fm_remove(struct platform_device *pdev)
 {
 	WCN_DBG(FM_NTC | MAIN, "%s\n", __func__);
@@ -1669,6 +1670,15 @@ static signed int mt_fm_remove(struct platform_device *pdev)
 	g_fm = NULL;
 	return 0;
 }
+#else
+static void mt_fm_remove(struct platform_device *pdev)
+{
+	WCN_DBG(FM_NTC | MAIN, "%s\n", __func__);
+
+	fm_mod_destroy(g_fm);
+	g_fm = NULL;
+}
+#endif
 
 static struct platform_device *pr_fm_device;
 
