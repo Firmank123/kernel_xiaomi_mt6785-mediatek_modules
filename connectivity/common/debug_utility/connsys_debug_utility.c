@@ -132,7 +132,11 @@ static void connlog_emi_status_dump(void);
 
 /* connlog when suspend */
 static int connlog_alarm_init(void);
+#if LINUX_VERSION_CODE < KERNEL_VERSION(7, 3, 0)
 static enum alarmtimer_restart alarm_timer_handler(struct alarm *alarm, ktime_t);
+#else
+static void alarm_timer_handler(struct alarm *alarm, ktime_t);
+#endif
 static inline bool connlog_is_alarm_enable(void);
 static int connlog_set_alarm_timer(void);
 static int connlog_cancel_alarm_timer(void);
@@ -564,7 +568,11 @@ static int connlog_set_alarm_timer(void)
 	ktime_t kt;
 
 	kt = ktime_set(gDev.log_alarm.alarm_sec, 0);
+#if LINUX_VERSION_CODE < KERNEL_VERSION(7, 3, 0)
 	alarm_start_relative(&gDev.log_alarm.alarm_timer, kt);
+#else
+	alarm_start_timer(&gDev.log_alarm.alarm_timer, kt, false);
+#endif
 
 	pr_info("[connsys_log_alarm] alarm timer enabled timeout=[%d]", gDev.log_alarm.alarm_sec);
 	return 0;
@@ -686,8 +694,13 @@ EXPORT_SYMBOL(connsys_log_blank_state_changed);
 * RETURNS
 *  void
 *****************************************************************************/
+#if LINUX_VERSION_CODE < KERNEL_VERSION(7, 3, 0)
 static enum alarmtimer_restart alarm_timer_handler(struct alarm *alarm,
 	ktime_t now)
+#else
+static void alarm_timer_handler(struct alarm *alarm,
+	ktime_t now)
+#endif
 {
 	ktime_t kt;
 	struct rtc_time tm;
@@ -703,10 +716,16 @@ static enum alarmtimer_restart alarm_timer_handler(struct alarm *alarm,
 
 	spin_lock_irqsave(&gDev.log_alarm.alarm_lock, gDev.log_alarm.flags);
 	kt = ktime_set(gDev.log_alarm.alarm_sec, 0);
+#if LINUX_VERSION_CODE < KERNEL_VERSION(7, 3, 0)
 	alarm_start_relative(&gDev.log_alarm.alarm_timer, kt);
+#else
+	alarm_start_timer(&gDev.log_alarm.alarm_timer, kt, false);
+#endif
 	spin_unlock_irqrestore(&gDev.log_alarm.alarm_lock, gDev.log_alarm.flags);
 
+#if LINUX_VERSION_CODE < KERNEL_VERSION(7, 3, 0)
 	return ALARMTIMER_NORESTART;
+#endif
 }
 
 /*****************************************************************************
