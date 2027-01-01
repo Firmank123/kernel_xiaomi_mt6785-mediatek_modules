@@ -353,7 +353,7 @@ u_int8_t hs20IsUnsolicitedNeighborAdv(struct ADAPTER *prAdapter,
 				prCurrSwRfb->pvHeader + MAC_ADDR_LEN);
 
 #if CFG_HS20_DEBUG
-			kalPrint("NAdv Flag [%02X] [R(%d)\\S(%d)\\O(%d)]\n",
+			DBGLOG(INIT, LOUD, "NAdv Flag [%02X] [R(%d)\\S(%d)\\O(%d)]\n",
 				*pucICMPv6Flag,
 				(uint8_t) (*pucICMPv6Flag
 					& ICMPV6_FLAG_ROUTER_BIT) >> 7,
