@@ -1977,6 +1977,7 @@ int mtk_p2p_cfg80211_start_ap(struct wiphy *wiphy,
 					 settings->inactivity_timeout,
 					 settings->beacon_interval,
 					 settings->dtim_period,
+#if LINUX_VERSION_CODE < KERNEL_VERSION(7, 3, 0)
 					 settings->ht_required,
 					 settings->vht_required);
 #if KERNEL_VERSION(5, 8, 0) <= CFG80211_VERSION_CODE
@@ -1990,6 +1991,9 @@ int mtk_p2p_cfg80211_start_ap(struct wiphy *wiphy,
 					 LOG_BUFFER_SIZE - i4Written,
 					 " sae_h2e[%d]",
 					 settings->sae_h2e_required);
+#endif
+#else
+					 0, 0);
 #endif
 
 		if (chandef) {

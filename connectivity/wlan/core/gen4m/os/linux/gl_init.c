@@ -1290,6 +1290,119 @@ const uint32_t mtk_cipher_suites[] = {
 	WLAN_CIPHER_SUITE_NO_GROUP_ADDR
 };
 
+#if LINUX_VERSION_CODE >= KERNEL_VERSION(7, 3, 0)
+static int mtk_cfg_add_key_73(struct wiphy *wiphy, struct wireless_dev *wdev,
+			      int link_id, u8 key_index, bool pairwise,
+			      const u8 *mac_addr, struct key_params *params)
+{
+	return mtk_cfg_add_key(wiphy, wdev ? wdev->netdev : NULL,
+			       link_id, key_index, pairwise, mac_addr, params);
+}
+
+static int mtk_cfg_get_key_73(struct wiphy *wiphy, struct wireless_dev *wdev,
+			      int link_id, u8 key_index, bool pairwise,
+			      const u8 *mac_addr, void *cookie,
+			      void (*callback)(void *cookie, struct key_params *))
+{
+	return mtk_cfg_get_key(wiphy, wdev ? wdev->netdev : NULL,
+			       link_id, key_index, pairwise, mac_addr,
+			       cookie, callback);
+}
+
+static int mtk_cfg_del_key_73(struct wiphy *wiphy, struct wireless_dev *wdev,
+			      int link_id, u8 key_index, bool pairwise,
+			      const u8 *mac_addr)
+{
+	return mtk_cfg_del_key(wiphy, wdev ? wdev->netdev : NULL,
+			       link_id, key_index, pairwise, mac_addr);
+}
+
+static int mtk_cfg_set_default_mgmt_key_73(struct wiphy *wiphy,
+					   struct wireless_dev *wdev,
+					   int link_id, u8 key_index)
+{
+	return mtk_cfg_set_default_mgmt_key(wiphy, wdev ? wdev->netdev : NULL,
+					    link_id, key_index);
+}
+
+static int mtk_cfg_get_station_73(struct wiphy *wiphy,
+				  struct wireless_dev *wdev,
+				  const u8 *mac, struct station_info *sinfo)
+{
+	return mtk_cfg_get_station(wiphy, wdev ? wdev->netdev : NULL,
+				   mac, sinfo);
+}
+
+#if CFG_SUPPORT_TDLS
+static int mtk_cfg_change_station_73(struct wiphy *wiphy,
+				     struct wireless_dev *wdev,
+				     const u8 *mac,
+				     struct station_parameters *params)
+{
+	return mtk_cfg_change_station(wiphy, wdev ? wdev->netdev : NULL,
+				      mac, params);
+}
+
+static int mtk_cfg_add_station_73(struct wiphy *wiphy,
+				  struct wireless_dev *wdev,
+				  const u8 *mac,
+				  struct station_parameters *params)
+{
+	return mtk_cfg_add_station(wiphy, wdev ? wdev->netdev : NULL,
+				   mac, params);
+}
+#endif
+
+static int mtk_cfg_del_station_73(struct wiphy *wiphy,
+				  struct wireless_dev *wdev,
+				  struct station_del_parameters *params)
+{
+	return mtk_cfg_del_station(wiphy, wdev ? wdev->netdev : NULL, params);
+}
+
+static int mtk_cfg_remain_on_channel_73(struct wiphy *wiphy,
+					struct wireless_dev *wdev,
+					struct ieee80211_channel *chan,
+					unsigned int duration,
+					u64 *cookie, const u8 *mac)
+{
+	return mtk_cfg_remain_on_channel(wiphy, wdev, chan, duration, cookie);
+}
+
+#if (CFG_SUPPORT_DFS_MASTER == 1)
+static int mtk_cfg_start_radar_detection_73(struct wiphy *wiphy,
+					    struct net_device *dev,
+					    struct cfg80211_chan_def *chandef,
+					    u32 cac_time_ms, int link_id)
+{
+	return mtk_cfg_start_radar_detection(wiphy, dev, chandef, cac_time_ms);
+}
+#endif
+
+#if (CFG_ENABLE_WIFI_DIRECT_CFG_80211 != 0)
+static int mtk_cfg_set_wiphy_params_73(struct wiphy *wiphy, int radio_idx,
+				       u32 changed)
+{
+	return mtk_cfg_set_wiphy_params(wiphy, changed);
+}
+
+static int mtk_cfg_set_txpower_73(struct wiphy *wiphy,
+				  struct wireless_dev *wdev,
+				  int radio_idx,
+				  enum nl80211_tx_power_setting type, int mbm)
+{
+	return mtk_cfg_set_txpower(wiphy, wdev, type, mbm);
+}
+
+static int mtk_cfg_get_txpower_73(struct wiphy *wiphy,
+				  struct wireless_dev *wdev,
+				  int radio_idx, unsigned int link_id, int *dbm)
+{
+	return mtk_cfg_get_txpower(wiphy, wdev, dbm);
+}
+#endif
+#endif /* LINUX_VERSION_CODE >= KERNEL_VERSION(7, 3, 0) */
+
 static struct cfg80211_ops mtk_cfg_ops = {
 	.add_virtual_intf = mtk_cfg_add_iface,
 	.del_virtual_intf = mtk_cfg_del_iface,
@@ -1299,23 +1412,39 @@ static struct cfg80211_ops mtk_cfg_ops = {
 	.add_intf_link = mtk_cfg_add_intf_link,
 	.del_intf_link = mtk_cfg_del_intf_link,
 #endif
+#if LINUX_VERSION_CODE >= KERNEL_VERSION(7, 3, 0)
+	.add_key = mtk_cfg_add_key_73,
+	.get_key = mtk_cfg_get_key_73,
+	.del_key = mtk_cfg_del_key_73,
+	.set_default_mgmt_key = mtk_cfg_set_default_mgmt_key_73,
+#else
 	.add_key = mtk_cfg_add_key,
 	.get_key = mtk_cfg_get_key,
 	.del_key = mtk_cfg_del_key,
 	.set_default_mgmt_key = mtk_cfg_set_default_mgmt_key,
+#endif
 #if (CFG_SUPPORT_BCN_PROT == 1) && \
 	(KERNEL_VERSION(5, 4, 0) <= CFG80211_VERSION_CODE)
 	.set_default_beacon_key = mtk_cfg_set_default_beacon_key,
 #endif
 	.set_default_key = mtk_cfg_set_default_key,
+#if LINUX_VERSION_CODE >= KERNEL_VERSION(7, 3, 0)
+	.get_station = mtk_cfg_get_station_73,
+#else
 	.get_station = mtk_cfg_get_station,
+#endif
 #if (CFG_ADVANCED_80211_MLO == 1) || \
 	(KERNEL_VERSION(6, 1, 0) <= CFG80211_VERSION_CODE)
 	.get_channel = mtk_cfg_get_channel,
 #endif
 #if CFG_SUPPORT_TDLS
+#if LINUX_VERSION_CODE >= KERNEL_VERSION(7, 3, 0)
+	.change_station = mtk_cfg_change_station_73,
+	.add_station = mtk_cfg_add_station_73,
+#else
 	.change_station = mtk_cfg_change_station,
 	.add_station = mtk_cfg_add_station,
+#endif
 	.tdls_oper = mtk_cfg_tdls_oper,
 	.tdls_mgmt = mtk_cfg_tdls_mgmt,
 #if CFG_SUPPORT_TDLS_OFFCHANNEL
@@ -1323,7 +1452,11 @@ static struct cfg80211_ops mtk_cfg_ops = {
 	.tdls_cancel_channel_switch = mtk_tdls_cancel_channel_switch,
 #endif
 #endif
+#if LINUX_VERSION_CODE >= KERNEL_VERSION(7, 3, 0)
+	.del_station = mtk_cfg_del_station_73,	/* AP/P2P use this function */
+#else
 	.del_station = mtk_cfg_del_station,	/* AP/P2P use this function */
+#endif
 	.scan = mtk_cfg_scan,
 #if KERNEL_VERSION(4, 5, 0) <= CFG80211_VERSION_CODE
 	.abort_scan = mtk_cfg_abort_scan,
@@ -1353,7 +1486,11 @@ static struct cfg80211_ops mtk_cfg_ops = {
 	.assoc = mtk_cfg_assoc,
 
 	/* Action Frame TX/RX */
+#if LINUX_VERSION_CODE >= KERNEL_VERSION(7, 3, 0)
+	.remain_on_channel = mtk_cfg_remain_on_channel_73,
+#else
 	.remain_on_channel = mtk_cfg_remain_on_channel,
+#endif
 	.cancel_remain_on_channel = mtk_cfg_cancel_remain_on_channel,
 	.mgmt_tx = mtk_cfg_mgmt_tx,
 	/* .mgmt_tx_cancel_wait        = mtk_cfg80211_mgmt_tx_cancel_wait, */
@@ -1369,7 +1506,11 @@ static struct cfg80211_ops mtk_cfg_ops = {
 #endif
 
 #if (CFG_SUPPORT_DFS_MASTER == 1)
+#if LINUX_VERSION_CODE >= KERNEL_VERSION(7, 3, 0)
+	.start_radar_detection = mtk_cfg_start_radar_detection_73,
+#else
 	.start_radar_detection = mtk_cfg_start_radar_detection,
+#endif
 #if KERNEL_VERSION(3, 13, 0) <= CFG80211_VERSION_CODE
 	.channel_switch = mtk_cfg_channel_switch,
 #endif
@@ -1383,10 +1524,17 @@ static struct cfg80211_ops mtk_cfg_ops = {
 	.start_ap = mtk_cfg_start_ap,
 	.change_beacon = mtk_cfg_change_beacon,
 	.stop_ap = mtk_cfg_stop_ap,
+#if LINUX_VERSION_CODE >= KERNEL_VERSION(7, 3, 0)
+	.set_wiphy_params = mtk_cfg_set_wiphy_params_73,
+	.set_bitrate_mask = mtk_cfg_set_bitrate_mask,
+	.set_tx_power = mtk_cfg_set_txpower_73,
+	.get_tx_power = mtk_cfg_get_txpower_73,
+#else
 	.set_wiphy_params = mtk_cfg_set_wiphy_params,
 	.set_bitrate_mask = mtk_cfg_set_bitrate_mask,
 	.set_tx_power = mtk_cfg_set_txpower,
 	.get_tx_power = mtk_cfg_get_txpower,
+#endif
 #endif
 	.update_ft_ies = mtk_cfg80211_update_ft_ies,
 #ifdef CFG_SUPPORT_SNIFFER_RADIOTAP

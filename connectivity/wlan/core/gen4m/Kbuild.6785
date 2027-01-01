@@ -1,5 +1,5 @@
 # Sources path
-KO_CODE_PATH := $(if $(filter /%,$(src)),,$(srctree)/)$(src)
+KO_CODE_PATH := $(TOP)/mediatek_modules/connectivity/wlan/core/gen4m
 
 # KO specfied attributes
 WLAN_CHIP_ID := 6785

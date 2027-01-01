@@ -1812,7 +1812,12 @@ kalP2PGOStationUpdate(struct GLUE_INFO *prGlueInfo,
 #endif
 #endif
 
-		cfg80211_new_sta(prP2pGlueInfo->aprRoleHandler,
+		cfg80211_new_sta(
+#if LINUX_VERSION_CODE < KERNEL_VERSION(7, 3, 0)
+			prP2pGlueInfo->aprRoleHandler,
+#else
+			prP2pGlueInfo->aprRoleHandler->ieee80211_ptr,
+#endif
 			aucBssid,
 			&rStationInfo, GFP_KERNEL);
 	} else {
@@ -1847,7 +1852,12 @@ kalP2PGOStationUpdate(struct GLUE_INFO *prGlueInfo,
 #endif
 #endif
 
-			cfg80211_del_sta_sinfo(prP2pGlueInfo->aprRoleHandler,
+			cfg80211_del_sta_sinfo(
+#if LINUX_VERSION_CODE < KERNEL_VERSION(7, 3, 0)
+				prP2pGlueInfo->aprRoleHandler,
+#else
+				prP2pGlueInfo->aprRoleHandler->ieee80211_ptr,
+#endif
 				aucBssid, &rStationInfo, GFP_KERNEL);
 		}
 #if CFG_STAINFO_FEATURE

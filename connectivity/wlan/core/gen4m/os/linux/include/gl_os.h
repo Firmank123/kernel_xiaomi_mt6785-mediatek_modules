@@ -1033,7 +1033,11 @@ struct GLUE_INFO {
 #endif /* CFG_SUPPORT_TX_FREE_SKB_WORK */
 
 #if CFG_SUPPORT_RX_GRO
+#if LINUX_VERSION_CODE < KERNEL_VERSION(7, 3, 0)
 	struct net_device dummy_dev;
+#else
+	struct net_device *dummy_dev;
+#endif
 	struct napi_struct napi;
 	OS_SYSTIME tmGROFlushTimeout;
 	spinlock_t napi_spinlock;
