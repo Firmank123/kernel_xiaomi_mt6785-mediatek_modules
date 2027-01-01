@@ -196,12 +196,20 @@ static int gps_lna_probe(struct platform_device *pdev)
 	return 0;
 }
 
+#if LINUX_VERSION_CODE < KERNEL_VERSION(7, 3, 0)
 static int gps_lna_remove(struct platform_device *pdev)
 {
 	GPS_INFO_FUNC("do gps_lna_remove");
 	platform_set_drvdata(pdev, NULL);
 	return 0;
 }
+#else
+static void gps_lna_remove(struct platform_device *pdev)
+{
+	GPS_INFO_FUNC("do gps_lna_remove");
+	platform_set_drvdata(pdev, NULL);
+}
+#endif
 
 static int gps_lna_drv_suspend(struct device *dev)
 {
