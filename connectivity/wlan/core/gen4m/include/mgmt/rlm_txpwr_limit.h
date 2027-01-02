@@ -373,50 +373,64 @@ struct CMD_CHANNEL_POWER_LIMIT_EHT_6G {
 struct CMD_CHANNEL_POWER_LIMIT {
 	uint8_t ucCentralCh;
 #if (CFG_SUPPORT_DYNA_TX_PWR_CTRL_11AC_V2_SETTING == 1)
-	int8_t cPwrLimitCCK_L; /* CCK_L, 1M,2M */
-	int8_t cPwrLimitCCK_H; /* CCK_H, 5.5M,11M */
-	int8_t cPwrLimitOFDM_L; /* OFDM_L,  6M ~ 18M */
-	int8_t cPwrLimitOFDM_H; /* OFDM_H, 24M ~ 54M */
+	struct_group(pwr_limits,
+		int8_t cPwrLimitCCK_L; /* CCK_L, 1M,2M */
+		int8_t cPwrLimitCCK_H; /* CCK_H, 5.5M,11M */
+		int8_t cPwrLimitOFDM_L; /* OFDM_L,  6M ~ 18M */
+		int8_t cPwrLimitOFDM_H; /* OFDM_H, 24M ~ 54M */
+		int8_t cPwrLimit20L; /* MCS0~4 */
+		int8_t cPwrLimit20H; /* MCS5~8 */
+		int8_t cPwrLimit40L; /* MCS0~4 */
+		int8_t cPwrLimit40H; /* MCS5~9 */
+		int8_t cPwrLimit80L; /* MCS0~4 */
+		int8_t cPwrLimit80H; /* MCS5~9 */
+		int8_t cPwrLimit160L; /* MCS0~4 */
+		int8_t cPwrLimit160H; /* MCS5~9 */
+	);
 #else
-	int8_t cPwrLimitCCK;
+	struct_group(pwr_limits,
+		int8_t cPwrLimitCCK;
+		int8_t cPwrLimit20L; /* MCS0~4 */
+		int8_t cPwrLimit20H; /* MCS5~8 */
+		int8_t cPwrLimit40L; /* MCS0~4 */
+		int8_t cPwrLimit40H; /* MCS5~9 */
+		int8_t cPwrLimit80L; /* MCS0~4 */
+		int8_t cPwrLimit80H; /* MCS5~9 */
+		int8_t cPwrLimit160L; /* MCS0~4 */
+		int8_t cPwrLimit160H; /* MCS5~9 */
+	);
 #endif /* CFG_SUPPORT_DYNA_TX_PWR_CTRL_11AC_V2_SETTING */
-	int8_t cPwrLimit20L; /* MCS0~4 */
-	int8_t cPwrLimit20H; /* MCS5~8 */
-	int8_t cPwrLimit40L; /* MCS0~4 */
-	int8_t cPwrLimit40H; /* MCS5~9 */
-	int8_t cPwrLimit80L; /* MCS0~4 */
-	int8_t cPwrLimit80H; /* MCS5~9 */
-	int8_t cPwrLimit160L; /* MCS0~4 */
-	int8_t cPwrLimit160H; /* MCS5~9 */
 
 	uint8_t ucFlag; /*Not used in driver*/
 	uint8_t ucValid;
 };
 struct CMD_CHANNEL_POWER_LIMIT_HE { /*HE SU design*/
 	uint8_t ucCentralCh;
-	int8_t cPwrLimitRU26L; /* MCS0~4 */
-	int8_t cPwrLimitRU26H; /* MCS5~9 */
-	int8_t cPwrLimitRU26U; /* MCS10~11 */
+	struct_group(pwr_limits,
+		int8_t cPwrLimitRU26L; /* MCS0~4 */
+		int8_t cPwrLimitRU26H; /* MCS5~9 */
+		int8_t cPwrLimitRU26U; /* MCS10~11 */
 
-	int8_t cPwrLimitRU52L; /* MCS0~4 */
-	int8_t cPwrLimitRU52H; /* MCS5~9 */
-	int8_t cPwrLimitRU52U; /* MCS10~11 */
+		int8_t cPwrLimitRU52L; /* MCS0~4 */
+		int8_t cPwrLimitRU52H; /* MCS5~9 */
+		int8_t cPwrLimitRU52U; /* MCS10~11 */
 
-	int8_t cPwrLimitRU106L; /* MCS0~4 */
-	int8_t cPwrLimitRU106H; /* MCS5~9 */
-	int8_t cPwrLimitRU106U; /* MCS10~11 */
-	/*RU242/SU20*/
-	int8_t cPwrLimitRU242L; /* MCS0~4 */
-	int8_t cPwrLimitRU242H; /* MCS5~9 */
-	int8_t cPwrLimitRU242U; /* MCS10~11 */
-	/*RU484/SU40*/
-	int8_t cPwrLimitRU484L; /* MCS0~4 */
-	int8_t cPwrLimitRU484H; /* MCS5~9 */
-	int8_t cPwrLimitRU484U; /* MCS10~11 */
-	/*RU996/SU80*/
-	int8_t cPwrLimitRU996L; /* MCS0~4 */
-	int8_t cPwrLimitRU996H; /* MCS5~9 */
-	int8_t cPwrLimitRU996U; /* MCS10~11 */
+		int8_t cPwrLimitRU106L; /* MCS0~4 */
+		int8_t cPwrLimitRU106H; /* MCS5~9 */
+		int8_t cPwrLimitRU106U; /* MCS10~11 */
+		/*RU242/SU20*/
+		int8_t cPwrLimitRU242L; /* MCS0~4 */
+		int8_t cPwrLimitRU242H; /* MCS5~9 */
+		int8_t cPwrLimitRU242U; /* MCS10~11 */
+		/*RU484/SU40*/
+		int8_t cPwrLimitRU484L; /* MCS0~4 */
+		int8_t cPwrLimitRU484H; /* MCS5~9 */
+		int8_t cPwrLimitRU484U; /* MCS10~11 */
+		/*RU996/SU80*/
+		int8_t cPwrLimitRU996L; /* MCS0~4 */
+		int8_t cPwrLimitRU996H; /* MCS5~9 */
+		int8_t cPwrLimitRU996U; /* MCS10~11 */
+	);
 
 	uint8_t ucFlag;
 	uint8_t ucValid;
@@ -425,33 +439,35 @@ struct CMD_CHANNEL_POWER_LIMIT_HE { /*HE SU design*/
 
 struct CMD_CHANNEL_POWER_LIMIT_HE_BW160 { /*HE SU design*/
 	uint8_t ucCentralCh;
-	int8_t cPwrLimitRU26L; /* MCS0~4 */
-	int8_t cPwrLimitRU26H; /* MCS5~9 */
-	int8_t cPwrLimitRU26U; /* MCS10~11 */
+	struct_group(pwr_limits,
+		int8_t cPwrLimitRU26L; /* MCS0~4 */
+		int8_t cPwrLimitRU26H; /* MCS5~9 */
+		int8_t cPwrLimitRU26U; /* MCS10~11 */
 
-	int8_t cPwrLimitRU52L; /* MCS0~4 */
-	int8_t cPwrLimitRU52H; /* MCS5~9 */
-	int8_t cPwrLimitRU52U; /* MCS10~11 */
+		int8_t cPwrLimitRU52L; /* MCS0~4 */
+		int8_t cPwrLimitRU52H; /* MCS5~9 */
+		int8_t cPwrLimitRU52U; /* MCS10~11 */
 
-	int8_t cPwrLimitRU106L; /* MCS0~4 */
-	int8_t cPwrLimitRU106H; /* MCS5~9 */
-	int8_t cPwrLimitRU106U; /* MCS10~11 */
-	/*RU242/SU20*/
-	int8_t cPwrLimitRU242L; /* MCS0~4 */
-	int8_t cPwrLimitRU242H; /* MCS5~9 */
-	int8_t cPwrLimitRU242U; /* MCS10~11 */
-	/*RU484/SU40*/
-	int8_t cPwrLimitRU484L; /* MCS0~4 */
-	int8_t cPwrLimitRU484H; /* MCS5~9 */
-	int8_t cPwrLimitRU484U; /* MCS10~11 */
-	/*RU996/SU80*/
-	int8_t cPwrLimitRU996L; /* MCS0~4 */
-	int8_t cPwrLimitRU996H; /* MCS5~9 */
-	int8_t cPwrLimitRU996U; /* MCS10~11 */
-	/*RU1992/SU160*/
-	int8_t cPwrLimitRU1992L; /* MCS0~4 */
-	int8_t cPwrLimitRU1992H; /* MCS5~9 */
-	int8_t cPwrLimitRU1992U; /* MCS10~11 */
+		int8_t cPwrLimitRU106L; /* MCS0~4 */
+		int8_t cPwrLimitRU106H; /* MCS5~9 */
+		int8_t cPwrLimitRU106U; /* MCS10~11 */
+		/*RU242/SU20*/
+		int8_t cPwrLimitRU242L; /* MCS0~4 */
+		int8_t cPwrLimitRU242H; /* MCS5~9 */
+		int8_t cPwrLimitRU242U; /* MCS10~11 */
+		/*RU484/SU40*/
+		int8_t cPwrLimitRU484L; /* MCS0~4 */
+		int8_t cPwrLimitRU484H; /* MCS5~9 */
+		int8_t cPwrLimitRU484U; /* MCS10~11 */
+		/*RU996/SU80*/
+		int8_t cPwrLimitRU996L; /* MCS0~4 */
+		int8_t cPwrLimitRU996H; /* MCS5~9 */
+		int8_t cPwrLimitRU996U; /* MCS10~11 */
+		/*RU1992/SU160*/
+		int8_t cPwrLimitRU1992L; /* MCS0~4 */
+		int8_t cPwrLimitRU1992H; /* MCS5~9 */
+		int8_t cPwrLimitRU1992U; /* MCS10~11 */
+	);
 
 	uint8_t ucFlag;
 	uint8_t ucValid;

@@ -1161,8 +1161,10 @@ void cnmStaSendUpdateCmd(struct ADAPTER *prAdapter, struct STA_RECORD *prStaRec,
 
 #if CFG_SUPPORT_TX_BF
 	if (prTxBfPfmuStaInfo) {
-		memcpy(&prCmdContent->u2PfmuId, prTxBfPfmuStaInfo,
-			sizeof(struct TXBF_PFMU_STA_INFO));
+		/* TXBF_PFMU_STA_INFO spans consecutive fields starting at u2PfmuId */
+		unsafe_memcpy(&prCmdContent->u2PfmuId, prTxBfPfmuStaInfo,
+			      sizeof(struct TXBF_PFMU_STA_INFO),
+			      /* consecutive fields */);
 	}
 #endif
 	prCmdContent->ucStaIndex = prStaRec->ucIndex;

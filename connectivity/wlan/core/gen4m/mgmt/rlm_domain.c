@@ -4406,13 +4406,13 @@ rlmDomainBuildCmdByDefaultTable(struct ADAPTER *prAdapter,
 						& BIT(u1PwrIdx)) == 0) {
 
 				if (eType == PWR_LIMIT_TYPE_COMP_11AX)
-					kalMemSet(&prPwrLmtHE->cPwrLimitRU26L,
+					kalMemSet(&prPwrLmtHE->pwr_limits,
 						cLmtBand,
 						PWR_LIMIT_HE_NUM);
 				else if (eType ==
 					PWR_LIMIT_TYPE_COMP_11AX_BW160)
 					kalMemSet(
-					  &prPwrLmtHEBW160->cPwrLimitRU26L,
+					  &prPwrLmtHEBW160->pwr_limits,
 					  cLmtBand,
 					  PWR_LIMIT_HE_BW160_NUM);
 #if (CFG_SUPPORT_PWR_LIMIT_EHT == 1)
@@ -4458,10 +4458,10 @@ rlmDomainBuildCmdByDefaultTable(struct ADAPTER *prAdapter,
 				else if (eType == PWR_LIMIT_TYPE_COMP_11AC ||
 					eType == PWR_LIMIT_TYPE_COMP_11AC_V2)
 #if (CFG_SUPPORT_DYNA_TX_PWR_CTRL_11AC_V2_SETTING == 1)
-					kalMemSet(&prPwrLimit->cPwrLimitCCK_L,
+					kalMemSet(&prPwrLimit->pwr_limits,
 						cLmtBand, PWR_LIMIT_NUM);
 #else
-					kalMemSet(&prPwrLimit->cPwrLimitCCK,
+					kalMemSet(&prPwrLimit->pwr_limits,
 						cLmtBand, PWR_LIMIT_NUM);
 #endif
 
@@ -5008,11 +5008,11 @@ void rlmDomainCopyFromConfigTable(struct CMD_CHANNEL_POWER_LIMIT *prCmdPwrLimit,
 
 
 #if (CFG_SUPPORT_DYNA_TX_PWR_CTRL_11AC_V2_SETTING == 1)
-	kalMemCopy(&prCmdPwrLimit->cPwrLimitCCK_L,
+	kalMemCopy(&prCmdPwrLimit->pwr_limits,
 		   &prPwrLimitConfig->aucPwrLimit[0],
 		   PWR_LIMIT_NUM);
 #else
-	kalMemCopy(&prCmdPwrLimit->cPwrLimitCCK,
+	kalMemCopy(&prCmdPwrLimit->pwr_limits,
 		   &prPwrLimitConfig->aucPwrLimit[0],
 		   PWR_LIMIT_NUM);
 #endif /* CFG_SUPPORT_DYNA_TX_PWR_CTRL_11AC_V2_SETTING */
