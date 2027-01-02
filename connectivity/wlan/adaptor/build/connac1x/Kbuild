@@ -1,6 +1,6 @@
 CONNAC_VER := 1_0
 MODULE_NAME := wmt_chrdev_wifi
-KO_PATH := $(TOP)/mediatek_modules/connectivity/wlan/adaptor/build/connac1x
+KO_PATH := $(patsubst %/,%,$(dir $(abspath $(lastword $(MAKEFILE_LIST)))))
 ccflags-y += -Wno-error=missing-prototypes -Wno-error=ignored-qualifiers -include $(DEVICE_MODULES_PATH)/include/rosemary_73_compat.h
 
 include $(KO_PATH)/../../Kbuild

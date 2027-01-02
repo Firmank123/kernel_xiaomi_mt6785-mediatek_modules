@@ -36,7 +36,7 @@ endif
 # Force build fail on modpost warning
 KBUILD_MODPOST_FAIL_ON_WARNINGS := y
 
-KO_CODE_PATH := $(TOP)/mediatek_modules/connectivity/gps/gps_stp
+KO_CODE_PATH := $(patsubst %/,%,$(dir $(abspath $(lastword $(MAKEFILE_LIST)))))
 ccflags-y += -Wno-error=missing-prototypes -Wno-error=ignored-qualifiers -include $(DEVICE_MODULES_PATH)/include/rosemary_73_compat.h
 
 ###############################################################################

@@ -163,7 +163,7 @@ ifeq ($(COMBO_CHIP_SUPPORT), true)
     ccflags-y += -D MTK_WCN_COMBO_CHIP_SUPPORT
 endif
 
-KO_CODE_PATH := $(TOP)/mediatek_modules/connectivity/common
+KO_CODE_PATH := $(patsubst %/,%,$(dir $(abspath $(lastword $(MAKEFILE_LIST)))))
 
 ccflags-y += -I$(KO_CODE_PATH)/common_main/linux/include
 ccflags-y += -I$(KO_CODE_PATH)/common_detect/drv_init/inc

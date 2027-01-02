@@ -2,6 +2,6 @@ CFG_FM_PLAT := mt6631
 CFG_BUILD_CONNAC2 := false
 CFG_FM_CHIP_ID :=
 CFG_FM_CHIP := mt6631
-KO_PATH := $(TOP)/mediatek_modules/connectivity/fmradio/Build/mt6631
+KO_PATH := $(patsubst %/,%,$(dir $(abspath $(lastword $(MAKEFILE_LIST)))))
 
 include $(KO_PATH)/../../Kbuild.include

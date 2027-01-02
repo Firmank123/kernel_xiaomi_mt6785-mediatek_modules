@@ -1,4 +1,4 @@
-KO_CODE_PATH := $(TOP)/mediatek_modules/connectivity/wlan/core/gen4m/build/connac1x/6785
+KO_CODE_PATH := $(patsubst %/,%,$(dir $(abspath $(lastword $(MAKEFILE_LIST)))))
 ccflags-y += -Wno-error=missing-prototypes -Wno-error=ignored-qualifiers -include $(DEVICE_MODULES_PATH)/include/rosemary_73_compat.h
 
 _CONNAC_VER := 1_0
